@@ -1,0 +1,19 @@
+import hashlib
+import urllib.request
+
+def check_breach(password: str) -> int:
+    sha1_password = hashlib.sha1(password.encode()).hexdigest().upper()
+    prefix = sha1_password[:5]
+    suffix = sha1_password[5:]
+
+    url = f"https://api.pwnedpasswords.com/range/{prefix}"
+    with urllib.request.urlopen(url) as resp:
+        if resp.status != 200:
+            raise RuntimeError("Error fetching breach data")
+        text = resp.read().decode("utf-8")
+
+    for line in text.splitlines():
+        hash_suffix, count = line.split(":")
+        if hash_suffix == suffix:
+            return int(count)
+    return 0
